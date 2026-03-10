@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ኢትዮጵያ ቀን ቀመር · Ethiopian Calendar</title>
+  <meta name="description" content="Ethiopian Calendar with live time, holidays, fasting days and Amharic date breakdown." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;700;900&family=Noto+Serif+Ethiopic:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── RESET & TOKENS ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #050d1a;
+      --surface:  #0d1b2a;
+      --surface2: #112240;
+      --border:   #1e3a5f;
+      --gold:     #FCD34D;
+      --green:    #10B981;
+      --red:      #EF4444;
+      --accent:   #38bdf8;
+      --text:     #f1f5f9;
+      --muted:    #64748b;
+
+      --nat-bg:   #1e40af;  --nat-text:  #bfdbfe;
+      --rel-bg:   #7c3aed;  --rel-text:  #ddd6fe;
+      --fast-bg:  #065f46;  --fast-text: #a7f3d0;
+      --cult-bg:  #92400e;  --cult-text: #fde68a;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans Ethiopic', 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── BACKGROUND ─────────────────────────────────────────────── */
+    #bg-gradient {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse at 20% 10%, rgba(30,58,95,.45) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 90%, rgba(16,185,129,.1) 0%, transparent 50%);
+    }
+
+    /* ── HEADER ─────────────────────────────────────────────────── */
+    header {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px;
+      background: rgba(13,27,42,.96);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-left  { display: flex; align-items: center; gap: 12px; }
+    .flag-icon    { font-size: 34px; }
+    .app-title    { font-size: 18px; font-weight: 700; color: var(--gold); font-family: 'Noto Serif Ethiopic', serif; }
+    .app-sub      { font-size: 11px; color: var(--muted); margin-top: 1px; letter-spacing: .5px; }
+    .live-badge   { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--accent); }
+    .live-dot     { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.5; transform:scale(.85); }
+    }
+
+    /* ── HERO GRID ──────────────────────────────────────────────── */
+    .hero {
+      position: relative; z-index: 5;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      padding: 20px 24px;
+    }
+    @media (max-width: 900px)  { .hero { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px)  { .hero { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    /* Clock card */
+    .clock-card { text-align: center; }
+    .card-label  { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
+    #clock-svg-wrap { display: flex; justify-content: center; margin-bottom: 8px; }
+    #clock-digital {
+      font-size: 28px; font-weight: 700; color: var(--gold);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    #clock-period { color: var(--accent); font-size: 16px; }
+    #clock-std    { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+    /* Today card */
+    .today-card { border-color: rgba(252,211,77,.3); text-align: center; }
+    .today-header { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; }
+    .today-icon   { font-size: 34px; }
+    .today-day-name { font-size: 14px; color: var(--accent); font-family: 'Noto Serif Ethiopic', serif; }
+    #today-geez   { font-size: 58px; font-weight: 900; color: var(--gold); line-height: 1; font-family: 'Noto Serif Ethiopic', serif; }
+    #today-month  { font-size: 22px; color: var(--text); font-family: 'Noto Serif Ethiopic', serif; margin-top: 4px; }
+    #today-year   { font-size: 15px; color: var(--muted); margin-top: 2px; }
+    #today-greg   { font-size: 12px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+    #today-events { margin-top: 8px; }
+    .event-badge  { display: inline-block; border-radius: 20px; padding: 3px 10px; font-size: 11px; margin: 3px 2px; }
+
+    /* Upcoming events card */
+    .upcoming-card {}
+    .upcoming-title { font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+    .upcoming-item  {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 0; border-bottom: 1px solid var(--border);
+    }
+    .upcoming-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .upcoming-info { flex: 1; min-width: 0; }
+    .upcoming-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .upcoming-date { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: 'Noto Serif Ethiopic', serif; }
+    .upcoming-type {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      flex-shrink: 0; text-transform: capitalize;
+    }
+    .no-events { font-size: 12px; color: var(--muted); text-align: center; padding: 16px 0; }
+
+    /* ── TABS ───────────────────────────────────────────────────── */
+    .tabs {
+      position: relative; z-index: 5;
+      display: flex; border-bottom: 1px solid var(--border);
+      padding: 0 24px; overflow-x: auto;
+    }
+    .tab-btn {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; padding: 12px 20px; font-size: 13px; font-weight: 500;
+      border-bottom: 2px solid transparent; white-space: nowrap;
+      transition: color .2s, border-color .2s;
+      font-family: 'Noto Sans Ethiopic', sans-serif;
+    }
+    .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+
+    /* ── TAB PANELS ─────────────────────────────────────────────── */
+    .panel { position: relative; z-index: 5; padding: 20px 24px; display: none; }
+    .panel.active { display: block; }
+
+    /* ── CALENDAR PANEL ─────────────────────────────────────────── */
+    .cal-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+    }
+    .nav-btn {
+      background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+      width: 40px; height: 40px; border-radius: 10px; font-size: 22px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background .15s;
+    }
+    .nav-btn:hover { background: var(--border); }
+    .cal-title-wrap { display: flex; align-items: center; gap: 12px; text-align: center; }
+    #cal-month-icon { font-size: 36px; }
+    #cal-month-name { font-size: 24px; font-weight: 700; color: var(--gold); font-family: 'Noto Serif Ethiopic', serif; }
+    #cal-month-eng  { font-size: 13px; color: var(--muted); }
+
+    .day-headers {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 4px; margin-bottom: 6px;
+    }
+    .day-header { text-align: center; padding: 6px 2px; }
+    .dh-amh { font-size: 13px; color: var(--accent); font-family: 'Noto Serif Ethiopic', serif; }
+    .dh-eng { font-size: 10px; color: var(--muted); }
+
+    #cal-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+    }
+    .cal-cell {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 5px; min-height: 70px; cursor: pointer;
+      transition: border-color .15s, background .15s; text-align: center;
+    }
+    .cal-cell:hover          { border-color: var(--gold); }
+    .cal-cell.today          { background: #1e3a5f; border: 2px solid var(--gold); }
+    .cal-cell.selected       { background: var(--surface2); border: 2px solid var(--accent); }
+    .cal-cell.empty          { background: transparent; border: none; cursor: default; pointer-events: none; }
+    .cell-geez  { font-size: 15px; font-weight: 700; color: var(--gold); font-family: 'Noto Serif Ethiopic', serif; }
+    .cell-arab  { font-size: 10px; color: var(--muted); }
+    .cell-greg  { font-size: 9px;  color: var(--muted); margin-top: 2px; }
+    .cell-dots  { display: flex; gap: 2px; justify-content: center; margin-top: 3px; flex-wrap: wrap; }
+    .event-dot  { width: 6px; height: 6px; border-radius: 50%; }
+
+    /* Day detail */
+    #day-detail {
+      margin-top: 16px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: none;
+    }
+    #day-detail.show { display: block; }
+    .dd-date { font-size: 18px; font-weight: 700; color: var(--gold); font-family: 'Noto Serif Ethiopic', serif; }
+    .dd-greg { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .dd-dow  { font-size: 14px; color: var(--accent); margin-top: 4px; font-family: 'Noto Serif Ethiopic', serif; }
+    #dd-events { margin-top: 12px; }
+    .dd-event {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px; margin-bottom: 8px;
+      background: var(--surface); border-radius: 8px;
+      border-left: 3px solid transparent;
+    }
+    .dd-ev-icon { font-size: 20px; }
+    .dd-ev-name { font-size: 14px; font-weight: 600; font-family: 'Noto Serif Ethiopic', serif; }
+    .dd-ev-eng  { font-size: 12px; color: var(--muted); }
+    .dd-ev-type { margin-left: auto; padding: 2px 8px; border-radius: 20px; font-size: 11px; white-space: nowrap; }
+
+    /* Legend */
+    .legend { display: flex; gap: 16px; margin-top: 16px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot  { width: 10px; height: 10px; border-radius: 50%; }
+    .legend-lbl  { font-size: 12px; color: var(--muted); text-transform: capitalize; }
+
+    /* ── MONTHS PANEL ───────────────────────────────────────────── */
+    .section-title {
+      font-size: 16px; font-weight: 700; color: var(--gold);
+      margin-bottom: 16px; font-family: 'Noto Serif Ethiopic', serif;
+    }
+    .months-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 12px; margin-bottom: 32px;
+    }
+    .month-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; text-align: center; cursor: pointer; transition: transform .15s, border-color .15s;
+    }
+    .month-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .month-card.current { border: 2px solid var(--gold); background: #1e3a5f; }
+    .mc-icon   { font-size: 28px; margin-bottom: 6px; }
+    .mc-num    { font-size: 11px; color: var(--muted); }
+    .mc-amh    { font-size: 18px; font-weight: 700; font-family: 'Noto Serif Ethiopic', serif; }
+    .mc-eng    { font-size: 12px; color: var(--accent); margin-top: 2px; }
+    .mc-desc   { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .mc-season { font-size: 11px; color: var(--green); margin-top: 2px; }
+    .mc-days   { font-size: 10px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+    .days-table { display: flex; flex-direction: column; gap: 4px; margin-bottom: 32px; max-width: 480px; }
+    .day-row {
+      display: flex; align-items: center; gap: 16px;
+      padding: 10px 16px; background: var(--surface);
+      border-radius: 8px; border: 1px solid var(--border);
+    }
+    .dr-num { width: 24px; text-align: center; color: var(--muted); font-size: 13px; }
+    .dr-amh { flex: 1; font-size: 18px; font-family: 'Noto Serif Ethiopic', serif; color: var(--gold); }
+    .dr-eng { font-size: 14px; color: var(--muted); }
+
+    .geez-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px;
+    }
+    .geez-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 4px; text-align: center;
+    }
+    .geez-sym { font-size: 20px; color: var(--gold); font-family: 'Noto Serif Ethiopic', serif; }
+    .geez-num { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ── TIME PANEL ─────────────────────────────────────────────── */
+    .time-compare {
+      display: flex; align-items: center; gap: 20px; margin-bottom: 24px;
+    }
+    @media (max-width: 600px) { .time-compare { flex-direction: column; } }
+    .time-card {
+      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; text-align: center;
+    }
+    .tc-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .tc-big   { font-size: 34px; font-weight: 700; color: var(--gold); font-family: 'JetBrains Mono', monospace; }
+    .tc-sub   { font-size: 14px; color: var(--accent); margin-top: 4px; font-family: 'Noto Serif Ethiopic', serif; }
+    .time-arrow { font-size: 24px; color: var(--muted); }
+
+    .explain-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; margin-bottom: 20px;
+    }
+    .explain-title { font-size: 15px; font-weight: 700; color: var(--gold); margin-bottom: 10px; font-family: 'Noto Serif Ethiopic', serif; }
+    .explain-text  { font-size: 13px; color: var(--muted); line-height: 1.85; margin-bottom: 16px; }
+    .explain-text strong { color: var(--text); }
+
+    .time-table { display: flex; flex-direction: column; gap: 8px; }
+    .time-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 12px; background: var(--surface2); border-radius: 8px;
+    }
+    .tr-std  { width: 80px; font-size: 13px; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+    .tr-arr  { color: var(--muted); }
+    .tr-et   { width: 110px; font-size: 14px; color: var(--gold); font-family: 'Noto Serif Ethiopic', serif; }
+    .tr-desc { font-size: 12px; color: var(--muted); }
+
+    .fact-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px;
+    }
+    @media (max-width: 500px) { .fact-grid { grid-template-columns: repeat(2, 1fr); } }
+    .fact-card { background: var(--surface2); border-radius: 10px; padding: 12px; text-align: center; }
+    .fact-icon  { font-size: 24px; margin-bottom: 6px; }
+    .fact-val   { font-size: 16px; font-weight: 700; color: var(--gold); font-family: 'Noto Serif Ethiopic', serif; }
+    .fact-lbl   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── FOOTER ─────────────────────────────────────────────────── */
+    footer {
+      position: relative; z-index: 5;
+      text-align: center; padding: 20px 24px;
+      font-size: 12px; color: var(--muted);
+      border-top: 1px solid var(--border); margin-top: 20px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── SCROLLBAR ──────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+
+<body>
+<div id="bg-gradient"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <span class="flag-icon">🇪🇹</span>
+    <div>
+      <div class="app-title">ኢትዮጵያ ቀን ቀመር</div>
+      <div class="app-sub">Ethiopian Calendar</div>
+    </div>
+  </div>
+  <div class="live-badge">
+    <span class="live-dot"></span>
+    <span id="header-date">Loading...</span>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <!-- Clock -->
+  <div class="card clock-card">
+    <div class="card-label">Ethiopian Time / የኢትዮጵያ ሰዓት</div>
+    <div id="clock-svg-wrap">
+      <svg id="clock-svg" width="160" height="160" viewBox="0 0 160 160">
+        <defs>
+          <radialGradient id="clockBg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#1e293b"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </radialGradient>
+        </defs>
+        <circle cx="80" cy="80" r="70" fill="url(#clockBg)" stroke="#334155" stroke-width="2"/>
+        <circle cx="80" cy="80" r="66" fill="none" stroke="#1e3a5f" stroke-width="1" stroke-dasharray="4 8"/>
+        <!-- Tick marks -->
+        <g id="clock-ticks"></g>
+        <!-- Hour labels -->
+        <g id="clock-labels"></g>
+        <!-- Hands -->
+        <line id="hand-hr"  x1="80" y1="80" x2="80" y2="42" stroke="#FCD34D" stroke-width="4"  stroke-linecap="round"/>
+        <line id="hand-min" x1="80" y1="80" x2="80" y2="28" stroke="#f1f5f9" stroke-width="3"  stroke-linecap="round"/>
+        <line id="hand-sec" x1="80" y1="80" x2="80" y2="18" stroke="#EF4444" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="80" cy="80" r="4" fill="#FCD34D"/>
+        <circle cx="80" cy="80" r="2" fill="#0f172a"/>
+      </svg>
+    </div>
+    <div id="clock-digital">--:--:-- <span id="clock-period"></span></div>
+    <div id="clock-std"></div>
+  </div>
+
+  <!-- Today -->
+  <div class="card today-card">
+    <div class="today-header">
+      <div id="today-month-icon" class="today-icon">📅</div>
+      <div>
+        <div class="card-label">ዛሬ / Today</div>
+        <div id="today-dow" class="today-day-name"></div>
+      </div>
+    </div>
+    <div id="today-geez">—</div>
+    <div id="today-month"></div>
+    <div id="today-year"></div>
+    <div id="today-greg"></div>
+    <div id="today-events"></div>
+  </div>
+
+  <!-- Upcoming events -->
+  <div class="card upcoming-card">
+    <div class="upcoming-title">📅 Upcoming Events</div>
+    <div id="upcoming-list"><div class="no-events">Loading…</div></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" data-tab="calendar">📆 Calendar</button>
+  <button class="tab-btn"        data-tab="months">📚 Months &amp; Days</button>
+  <button class="tab-btn"        data-tab="time">🕐 Time System</button>
+</div>
+
+<!-- PANEL: CALENDAR -->
+<div id="panel-calendar" class="panel active">
+  <div class="cal-header">
+    <button class="nav-btn" id="prev-month">&#8249;</button>
+    <div class="cal-title-wrap">
+      <div id="cal-month-icon"></div>
+      <div>
+        <div id="cal-month-name"></div>
+        <div id="cal-month-eng"></div>
+      </div>
+    </div>
+    <button class="nav-btn" id="next-month">&#8250;</button>
+  </div>
+
+  <div class="day-headers" id="day-headers"></div>
+  <div id="cal-grid"></div>
+
+  <div id="day-detail">
+    <div id="dd-date" class="dd-date"></div>
+    <div id="dd-greg" class="dd-greg"></div>
+    <div id="dd-dow"  class="dd-dow"></div>
+    <div id="dd-events"></div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--nat-bg)"></div><span class="legend-lbl">national</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--rel-bg)"></div><span class="legend-lbl">religious</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--fast-bg)"></div><span class="legend-lbl">fasting</span></div>
+  </div>
+</div>
+
+<!-- PANEL: MONTHS -->
+<div id="panel-months" class="panel">
+  <div class="section-title">📚 የኢትዮጵያ ወሮች / Ethiopian Months</div>
+  <div class="months-grid" id="months-grid"></div>
+
+  <div class="section-title">📅 የቀኑ ስሞች / Days of the Week</div>
+  <div class="days-table" id="days-table"></div>
+
+  <div class="section-title">🔢 የግዕዝ ቁጥሮች / Ge'ez Numerals</div>
+  <div class="geez-grid" id="geez-grid"></div>
+</div>
+
+<!-- PANEL: TIME -->
+<div id="panel-time" class="panel">
+  <div class="section-title">🕐 የኢትዮጵያ ሰዓት / Ethiopian Time System</div>
+
+  <div class="time-compare">
+    <div class="time-card">
+      <div class="tc-label">Standard Time (EAT / UTC+3)</div>
+      <div class="tc-big" id="tc-std">--:--:--</div>
+      <div class="tc-sub" id="tc-std-sub">--</div>
+    </div>
+    <div class="time-arrow">⇄</div>
+    <div class="time-card">
+      <div class="tc-label">Ethiopian Time / ኢትዮጵያ ሰዓት</div>
+      <div class="tc-big" id="tc-et">--:--:--</div>
+      <div class="tc-sub" id="tc-et-sub">--</div>
+    </div>
+  </div>
+
+  <div class="explain-card">
+    <div class="explain-title">How Ethiopian Time Works</div>
+    <p class="explain-text">
+      Ethiopia uses a unique 12-hour clock system that starts at <strong>dawn</strong> — approximately 6:00 AM standard time.
+      When the sun rises, it is <strong>1:00 ቀን (Qen — Day)</strong> in Ethiopia. Noon is <strong>6:00 ቀን</strong>,
+      dusk is <strong>12:00 ሌሊት (Lellit — Night)</strong>, and midnight is <strong>6:00 ሌሊት</strong>.
+    </p>
+    <div class="time-table">
+      <div class="time-row"><span class="tr-std">6:00 AM</span><span class="tr-arr">→</span><span class="tr-et">፩:00 ቀን</span><span class="tr-desc">Dawn · Day begins</span></div>
+      <div class="time-row"><span class="tr-std">12:00 PM</span><span class="tr-arr">→</span><span class="tr-et">፮:00 ቀን</span><span class="tr-desc">Midday</span></div>
+      <div class="time-row"><span class="tr-std">6:00 PM</span><span class="tr-arr">→</span><span class="tr-et">፩:00 ሌሊት</span><span class="tr-desc">Dusk · Night begins</span></div>
+      <div class="time-row"><span class="tr-std">12:00 AM</span><span class="tr-arr">→</span><span class="tr-et">፮:00 ሌሊት</span><span class="tr-desc">Midnight</span></div>
+    </div>
+  </div>
+
+  <div class="explain-card">
+    <div class="explain-title">The Ethiopian Calendar / የኢትዮጵያ ዘመን ቀመር</div>
+    <p class="explain-text">
+      The Ethiopian (Ge'ez) calendar has <strong>13 months</strong>: twelve months of <strong>30 days</strong> each,
+      plus <strong>ጳጉሜ (Pagume)</strong>, a 13th month of 5 or 6 days.
+      It runs approximately <strong>7 years and 8 months behind</strong> the Gregorian calendar.
+      The Ethiopian New Year, <strong>ኤንቁጣጣሽ (Enkutatash)</strong>, falls on September 11th (or 12th in a Gregorian leap year).
+    </p>
+    <div class="fact-grid">
+      <div class="fact-card"><div class="fact-icon">📅</div><div class="fact-val">13 ወሮች</div><div class="fact-lbl">Months</div></div>
+      <div class="fact-card"><div class="fact-icon">☀️</div><div class="fact-val">30 ቀናት</div><div class="fact-lbl">Days / month</div></div>
+      <div class="fact-card"><div class="fact-icon">🌙</div><div class="fact-val">5–6 ቀናት</div><div class="fact-lbl">Pagume days</div></div>
+      <div class="fact-card"><div class="fact-icon">🎊</div><div class="fact-val">Sept 11/12</div><div class="fact-lbl">New Year</div></div>
+      <div class="fact-card"><div class="fact-icon">⏳</div><div class="fact-val">~7 years</div><div class="fact-lbl">Behind Gregorian</div></div>
+      <div class="fact-card"><div class="fact-icon">🌍</div><div class="fact-val">UTC+3 EAT</div><div class="fact-lbl">Time zone</div></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  ኢትዮጵያ ቀን ቀመር &middot; Ethiopian Calendar &middot;
+  Date API: <a href="https://api.ethioall.com" target="_blank" rel="noopener">api.ethioall.com</a>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════
+     JAVASCRIPT
+═════════════════════════════════════════════════════════════ -->
+<script>
+"use strict";
+
+// ── CONSTANTS ─────────────────────────────────────────────────────
+const ET_MONTHS = [
+  { amharic:"መስከረም", english:"Meskerem", icon:"🌱", description:"New Year month",      season:"Spring"     },
+  { amharic:"ጥቅምት",  english:"Tikimt",   icon:"🌾", description:"Harvest season",      season:"Autumn"     },
+  { amharic:"ህዳር",   english:"Hidar",    icon:"🌧️", description:"Rainy winds",          season:"Autumn"     },
+  { amharic:"ታህሳስ",  english:"Tahsas",   icon:"⭐", description:"Christmas month",      season:"Winter"     },
+  { amharic:"ጥር",    english:"Tir",      icon:"❄️", description:"Cold season",          season:"Winter"     },
+  { amharic:"የካቲት",  english:"Yekatit",  icon:"💐", description:"Flowers bloom",        season:"Winter"     },
+  { amharic:"መጋቢት",  english:"Megabit",  icon:"🌺", description:"Easter season",        season:"Spring"     },
+  { amharic:"ሚያዝያ",  english:"Miyazia",  icon:"🦋", description:"Warm breezes",         season:"Spring"     },
+  { amharic:"ግንቦት",  english:"Ginbot",   icon:"🌿", description:"Green hills",          season:"Spring"     },
+  { amharic:"ሰኔ",    english:"Sene",     icon:"☔", description:"Rainy season begins",  season:"Summer"     },
+  { amharic:"ሐምሌ",   english:"Hamle",    icon:"⛈️", description:"Heavy rains",          season:"Summer"     },
+  { amharic:"ነሐሴ",   english:"Nehase",   icon:"🌤️", description:"Rains clearing",       season:"Summer"     },
+  { amharic:"ጳጉሜ",   english:"Pagume",   icon:"🕊️", description:"The 13th little month",season:"Transition" },
+];
+
+const ET_DAYS = [
+  { amharic:"እሑድ",  english:"Sunday",    short:"እሑ"  },
+  { amharic:"ሰኞ",   english:"Monday",    short:"ሰኞ"  },
+  { amharic:"ማክሰኞ", english:"Tuesday",   short:"ማክ"  },
+  { amharic:"ረቡዕ",  english:"Wednesday", short:"ረቡ"  },
+  { amharic:"ሐሙስ",  english:"Thursday",  short:"ሐሙ"  },
+  { amharic:"ዓርብ",  english:"Friday",    short:"ዓርብ" },
+  { amharic:"ቅዳሜ",  english:"Saturday",  short:"ቅዳ"  },
+];
+
+const GEEZ = ["","፩","፪","፫","፬","፭","፮","፯","፰","፱","፲",
+  "፲፩","፲፪","፲፫","፲፬","፲፭","፲፮","፲፯","፲፰","፲፱","፳",
+  "፳፩","፳፪","፳፫","፳፬","፳፭","፳፮","፳፯","፳፨","፳፱","፴"];
+
+const TYPE_COLORS = {
+  national:  { bg:"var(--nat-bg)",  text:"var(--nat-text)"  },
+  religious: { bg:"var(--rel-bg)",  text:"var(--rel-text)"  },
+  fasting:   { bg:"var(--fast-bg)", text:"var(--fast-text)" },
+  cultural:  { bg:"var(--cult-bg)", text:"var(--cult-text)" },
+};
+
+// ── DATE CONVERSION ────────────────────────────────────────────────
+function gregToEthio(gY, gM, gD) {
+  const JDN = 1723856;
+  const a = Math.floor((14 - gM) / 12);
+  const y = gY + 4800 - a;
+  const m = gM + 12 * a - 3;
+  const jdn = gD + Math.floor((153*m+2)/5) + 365*y + Math.floor(y/4) - Math.floor(y/100) + Math.floor(y/400) - 32045;
+  const r  = (jdn - JDN) % 1461;
+  const n  = (r % 365) + 365 * Math.floor(r / 1460);
+  const eY = 4 * Math.floor((jdn - JDN) / 1461) + Math.floor(r / 365) - Math.floor(r / 1460);
+  const eM = Math.floor(n / 30) + 1;
+  const eD = (n % 30) + 1;
+  return { year: eY, month: eM, day: eD };
+}
+
+function ethioToGreg(eY, eM, eD) {
+  const JDN = 1723856;
+  const jdn = (eY - 1)*365 + Math.floor(eY/4) + (eM-1)*30 + eD + JDN;
+  const a = jdn + 32044;
+  const b = Math.floor((4*a+3)/146097);
+  const c = a - Math.floor(146097*b/4);
+  const d = Math.floor((4*c+3)/1461);
+  const e = c - Math.floor(1461*d/4);
+  const m = Math.floor((5*e+2)/153);
+  return {
+    year:  100*b + d - 4800 + Math.floor(m/10),
+    month: m + 3 - 12*Math.floor(m/10),
+    day:   e - Math.floor((153*m+2)/5) + 1,
+  };
+}
+
+function getDOW(gY, gM, gD) {
+  return new Date(gY, gM-1, gD).getDay();
+}
+
+function toEtTime(h, m, s) {
+  let etH = ((h - 6 - 1 + 24) % 12) + 1;
+  const period = (h >= 6 && h < 18) ? "ቀን" : "ሌሊት";
+  return { hour: etH, minute: m, second: s, period };
+}
+
+// ── EASTER CALCULATION ─────────────────────────────────────────────
+function julianEaster(year) {
+  const a = year % 4, b = year % 7, c = year % 19;
+  const d = (19*c + 15) % 30;
+  const e = (2*a + 4*b - d + 34) % 7;
+  const mo = Math.floor((d+e+114)/31);
+  const dy = ((d+e+114) % 31) + 1 + 13; // Julian → Gregorian offset
+  const dt = new Date(year, mo-1, dy);
+  return { year: dt.getFullYear(), month: dt.getMonth()+1, day: dt.getDate() };
+}
+
+function getEvents(eYear) {
+  const eg = julianEaster(eYear + 7);
+  const ee = gregToEthio(eg.year, eg.month, eg.day);
+  const ls = new Date(eg.year, eg.month-1, eg.day - 55);
+  const le = gregToEthio(ls.getFullYear(), ls.getMonth()+1, ls.getDate());
+  return [
+    { month:1,  day:1,       name:"ኢትዮጵያ አዲስ ዓመት",        english:"Ethiopian New Year (Enkutatash)",     type:"national",  icon:"🎊" },
+    { month:1,  day:17,      name:"መስቀል",                    english:"Meskel — Finding of the True Cross",  type:"religious", icon:"✝️" },
+    { month:3,  day:29,      name:"ጌና (ገና)",                 english:"Ethiopian Christmas (Genna)",         type:"religious", icon:"⭐" },
+    { month:5,  day:11,      name:"ጥምቀት",                   english:"Timkat — Ethiopian Epiphany",         type:"religious", icon:"💧" },
+    { month:6,  day:23,      name:"አድዋ ድል ቀን",              english:"Adwa Victory Day",                   type:"national",  icon:"🦁" },
+    { month:8,  day:27,      name:"ዓለም አቀፍ የሠራተኞች ቀን",    english:"International Labour Day",            type:"national",  icon:"⚒️" },
+    { month:9,  day:28,      name:"ደርግ ውድቀት ቀን",           english:"Patriots' Victory Day",               type:"national",  icon:"🏴" },
+    { month:11, day:11,      name:"ብሔሮች ቀን",                english:"Nations & Nationalities Day",         type:"national",  icon:"🇪🇹" },
+    { month:4,  day:1,       name:"ጾም ፍሬዳ / ሰኞ",           english:"Tsome Freday — Regular Fast",         type:"fasting",   icon:"🌙" },
+    { month:7,  day:1,       name:"ጾም ጠቅምቶ",               english:"Tsome Tikimt — October Fast",         type:"fasting",   icon:"🌙" },
+    { month:le.month, day:le.day, name:"ዐቢይ ጾም ጅምር",       english:"Start of Great Lent (Abiy Tsom)",     type:"fasting",   icon:"🕊️" },
+    { month:ee.month, day:ee.day, name:"ፋሲካ",               english:"Ethiopian Easter (Fasika)",           type:"religious", icon:"🌅" },
+  ];
+}
+
+// ── STATE ──────────────────────────────────────────────────────────
+let todayEt   = null;
+let viewMonth = 1;
+let viewYear  = 2017;
+let events    = [];
+let selDay    = null;
+
+// ── CLOCK ──────────────────────────────────────────────────────────
+function buildClockTicks() {
+  const ticksG  = document.getElementById("clock-ticks");
+  const labelsG = document.getElementById("clock-labels");
+  const cx = 80, cy = 80;
+  const toRad = deg => (deg - 90) * Math.PI / 180;
+
+  for (let i = 0; i < 12; i++) {
+    const angle = toRad(i * 30);
+    const major = i % 3 === 0;
+    const r1 = major ? 60 : 62, r2 = 68;
+    const tick = document.createElementNS("http://www.w3.org/2000/svg","line");
+    tick.setAttribute("x1", cx + r1 * Math.cos(angle));
+    tick.setAttribute("y1", cy + r1 * Math.sin(angle));
+    tick.setAttribute("x2", cx + r2 * Math.cos(angle));
+    tick.setAttribute("y2", cy + r2 * Math.sin(angle));
+    tick.setAttribute("stroke", major ? "#FCD34D" : "#475569");
+    tick.setAttribute("stroke-width", major ? "2" : "1");
+    ticksG.appendChild(tick);
+
+    // Ge'ez hour label (Ethiopian clock offset by 6)
+    const etNum = ((i + 6) % 12) || 12;
+    const lr = 52;
+    const text = document.createElementNS("http://www.w3.org/2000/svg","text");
+    text.setAttribute("x", cx + lr * Math.cos(angle));
+    text.setAttribute("y", cy + lr * Math.sin(angle));
+    text.setAttribute("text-anchor","middle");
+    text.setAttribute("dominant-baseline","middle");
+    text.setAttribute("font-size", major ? "8" : "6");
+    text.setAttribute("fill", major ? "#FCD34D" : "#64748b");
+    text.setAttribute("font-family","serif");
+    text.textContent = GEEZ[etNum] || etNum;
+    labelsG.appendChild(text);
+  }
+}
+
+function rotateHand(id, angleDeg) {
+  const el = document.getElementById(id);
+  const cx = 80, cy = 80;
+  const rad = (angleDeg - 90) * Math.PI / 180;
+  const lengths = { "hand-hr": 38, "hand-min": 52, "hand-sec": 62 };
+  const len = lengths[id];
+  el.setAttribute("x2", cx + len * Math.cos(rad));
+  el.setAttribute("y2", cy + len * Math.sin(rad));
+}
+
+function updateClock() {
+  const now  = new Date();
+  const h    = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+  const et   = toEtTime(h, m, s);
+  const pad  = n => String(n).padStart(2,"0");
+
+  // Clock hands
+  rotateHand("hand-sec", s * 6);
+  rotateHand("hand-min", m * 6 + s * 0.1);
+  rotateHand("hand-hr",  (h % 12) * 30 + m * 0.5);
+
+  // Digital display
+  document.getElementById("clock-digital").innerHTML =
+    `${et.hour}:${pad(et.minute)}:${pad(et.second)} <span id="clock-period">${et.period}</span>`;
+  document.getElementById("clock-std").textContent =
+    `Standard: ${pad(h)}:${pad(m)}:${pad(s)} ${h < 12 ? "AM":"PM"} EAT (UTC+3)`;
+
+  // Time panel
+  document.getElementById("tc-std").textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+  document.getElementById("tc-std-sub").textContent = `${h < 12 ? "AM":"PM"} · UTC+3`;
+  document.getElementById("tc-et").textContent = `${et.hour}:${pad(et.minute)}:${pad(et.second)}`;
+  document.getElementById("tc-et-sub").textContent = et.period;
+}
+
+// ── TODAY CARD ─────────────────────────────────────────────────────
+function renderToday() {
+  if (!todayEt) return;
+  const { year, month, day } = todayEt;
+  const greg = ethioToGreg(year, month, day);
+  const dow  = getDOW(greg.year, greg.month, greg.day);
+  const mInfo = ET_MONTHS[month - 1];
+
+  document.getElementById("today-month-icon").textContent = mInfo.icon;
+  document.getElementById("today-dow").textContent = ET_DAYS[dow].amharic;
+  document.getElementById("today-geez").textContent = GEEZ[day] || day;
+  document.getElementById("today-month").textContent = mInfo.amharic;
+  document.getElementById("today-year").textContent = `${year} ዓ.ም`;
+  document.getElementById("today-greg").textContent =
+    new Date(greg.year, greg.month-1, greg.day).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+
+  // Header live badge
+  document.getElementById("header-date").textContent =
+    `${ET_DAYS[dow].amharic} — ${day} ${mInfo.amharic} ${year}`;
+
+  // Today's events
+  const eventsHtml = events
+    .filter(e => e.month === month && e.day === day)
+    .map(e => `<span class="event-badge" style="background:${TYPE_COLORS[e.type].bg};color:${TYPE_COLORS[e.type].text}">${e.icon} ${e.english}</span>`)
+    .join("");
+  document.getElementById("today-events").innerHTML = eventsHtml;
+}
+
+// ── UPCOMING EVENTS ────────────────────────────────────────────────
+function renderUpcoming() {
+  if (!todayEt) return;
+  const { month, day } = todayEt;
+  const upcoming = events
+    .filter(e => e.month > month || (e.month === month && e.day >= day))
+    .slice(0, 4);
+
+  const container = document.getElementById("upcoming-list");
+  if (!upcoming.length) { container.innerHTML = '<div class="no-events">No upcoming events</div>'; return; }
+  container.innerHTML = upcoming.map(e => `
+    <div class="upcoming-item">
+      <div class="upcoming-dot" style="background:${TYPE_COLORS[e.type].bg}"></div>
+      <div class="upcoming-info">
+        <div class="upcoming-name">${e.icon} ${e.name}</div>
+        <div class="upcoming-date">${GEEZ[e.day] || e.day} ${ET_MONTHS[e.month-1].amharic} — ${e.english}</div>
+      </div>
+      <div class="upcoming-type" style="background:${TYPE_COLORS[e.type].bg};color:${TYPE_COLORS[e.type].text}">${e.type}</div>
+    </div>`).join("");
+}
+
+// ── CALENDAR GRID ──────────────────────────────────────────────────
+function renderCalendar() {
+  const mInfo = ET_MONTHS[viewMonth - 1];
+  document.getElementById("cal-month-icon").textContent = mInfo.icon;
+  document.getElementById("cal-month-name").textContent = mInfo.amharic;
+  document.getElementById("cal-month-eng").textContent  = `${mInfo.english} · ${viewYear} ዓ.ም`;
+
+  const daysInMonth = viewMonth === 13 ? 5 : 30;
+  const firstGreg   = ethioToGreg(viewYear, viewMonth, 1);
+  const startDOW    = getDOW(firstGreg.year, firstGreg.month, firstGreg.day);
+
+  const grid = document.getElementById("cal-grid");
+  grid.innerHTML = "";
+
+  // Empty pads
+  for (let i = 0; i < startDOW; i++) {
+    const empty = document.createElement("div");
+    empty.className = "cal-cell empty";
+    grid.appendChild(empty);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const greg   = ethioToGreg(viewYear, viewMonth, d);
+    const isToday  = todayEt && d === todayEt.day && viewMonth === todayEt.month && viewYear === todayEt.year;
+    const isSel    = selDay && selDay.etDay === d;
+    const dayEvts  = events.filter(e => e.month === viewMonth && e.day === d);
+
+    const cell = document.createElement("div");
+    cell.className = "cal-cell" + (isToday ? " today" : "") + (isSel ? " selected" : "");
+    cell.innerHTML = `
+      <div class="cell-geez">${GEEZ[d] || d}</div>
+      <div class="cell-arab">${d}</div>
+      <div class="cell-greg">${greg.day}/${greg.month}</div>
+      <div class="cell-dots">${dayEvts.map(e=>`<span class="event-dot" style="background:${TYPE_COLORS[e.type].bg}" title="${e.english}"></span>`).join("")}</div>`;
+    cell.addEventListener("click", () => selectDay(d, greg, dayEvts));
+    grid.appendChild(cell);
+  }
+
+  // Hide detail if navigated away
+  document.getElementById("day-detail").classList.remove("show");
+  selDay = null;
+}
+
+function selectDay(etDay, greg, dayEvts) {
+  selDay = { etDay };
+  renderCalendar(); // re-render to update selection highlight
+
+  const detail = document.getElementById("day-detail");
+  detail.classList.add("show");
+
+  const dow = getDOW(greg.year, greg.month, greg.day);
+  document.getElementById("dd-date").textContent =
+    `${GEEZ[etDay] || etDay} ${ET_MONTHS[viewMonth-1].amharic} ${viewYear}`;
+  document.getElementById("dd-greg").textContent =
+    `Gregorian: ${greg.year}-${String(greg.month).padStart(2,"0")}-${String(greg.day).padStart(2,"0")}`;
+  document.getElementById("dd-dow").textContent =
+    `${ET_DAYS[dow].amharic} · ${ET_DAYS[dow].english}`;
+
+  const evHtml = dayEvts.length
+    ? dayEvts.map(e => `
+        <div class="dd-event" style="border-left-color:${TYPE_COLORS[e.type].bg}">
+          <span class="dd-ev-icon">${e.icon}</span>
+          <div>
+            <div class="dd-ev-name">${e.name}</div>
+            <div class="dd-ev-eng">${e.english}</div>
+          </div>
+          <div class="dd-ev-type" style="background:${TYPE_COLORS[e.type].bg};color:${TYPE_COLORS[e.type].text}">${e.type}</div>
+        </div>`).join("")
+    : '<div class="no-events">No events on this day</div>';
+  document.getElementById("dd-events").innerHTML = evHtml;
+}
+
+// ── MONTHS PANEL ───────────────────────────────────────────────────
+function renderMonthsPanel() {
+  // Months grid
+  const mg = document.getElementById("months-grid");
+  mg.innerHTML = ET_MONTHS.map((m, i) => `
+    <div class="month-card${todayEt && todayEt.month === i+1 ? " current" : ""}"
+         data-month="${i+1}">
+      <div class="mc-icon">${m.icon}</div>
+      <div class="mc-num">${i + 1}</div>
+      <div class="mc-amh">${m.amharic}</div>
+      <div class="mc-eng">${m.english}</div>
+      <div class="mc-desc">${m.description}</div>
+      <div class="mc-season">${m.season}</div>
+      <div class="mc-days">${i < 12 ? "30 ቀናት / days" : "5–6 ቀናት / days"}</div>
+    </div>`).join("");
+
+  mg.querySelectorAll(".month-card").forEach(card => {
+    card.addEventListener("click", () => {
+      viewMonth = parseInt(card.dataset.month);
+      if (todayEt) viewYear = todayEt.year;
+      switchTab("calendar");
+      renderCalendar();
+    });
+  });
+
+  // Days table
+  document.getElementById("days-table").innerHTML = ET_DAYS.map((d, i) => `
+    <div class="day-row">
+      <div class="dr-num">${i + 1}</div>
+      <div class="dr-amh">${d.amharic}</div>
+      <div class="dr-eng">${d.english}</div>
+    </div>`).join("");
+
+  // Ge'ez grid
+  document.getElementById("geez-grid").innerHTML = GEEZ.slice(1).map((g, i) => `
+    <div class="geez-card">
+      <div class="geez-sym">${g}</div>
+      <div class="geez-num">${i + 1}</div>
+    </div>`).join("");
+}
+
+// ── DAY HEADERS ────────────────────────────────────────────────────
+function renderDayHeaders() {
+  document.getElementById("day-headers").innerHTML = ET_DAYS.map(d => `
+    <div class="day-header">
+      <div class="dh-amh">${d.short}</div>
+      <div class="dh-eng">${d.english.slice(0,3)}</div>
+    </div>`).join("");
+}
+
+// ── TABS ───────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === name);
+  });
+  document.querySelectorAll(".panel").forEach(p => {
+    p.classList.toggle("active", p.id === `panel-${name}`);
+  });
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+// ── NAVIGATION ────────────────────────────────────────────────────
+document.getElementById("prev-month").addEventListener("click", () => {
+  viewMonth--;
+  if (viewMonth < 1) { viewMonth = 13; viewYear--; }
+  renderCalendar();
+});
+document.getElementById("next-month").addEventListener("click", () => {
+  viewMonth++;
+  if (viewMonth > 13) { viewMonth = 1; viewYear++; }
+  renderCalendar();
+});
+
+// ── INIT ───────────────────────────────────────────────────────────
+async function init() {
+  // Compute today from JS
+  const now = new Date();
+  todayEt   = gregToEthio(now.getFullYear(), now.getMonth()+1, now.getDate());
+  viewMonth = todayEt.month;
+  viewYear  = todayEt.year;
+  events    = getEvents(todayEt.year);
+
+  buildClockTicks();
+  renderDayHeaders();
+  renderToday();
+  renderUpcoming();
+  renderCalendar();
+  renderMonthsPanel();
+  updateClock();
+
+  // Tick every second
+  setInterval(() => {
+    updateClock();
+    // Update today if day changes at midnight
+    const n = new Date();
+    const et = gregToEthio(n.getFullYear(), n.getMonth()+1, n.getDate());
+    if (et.day !== todayEt.day || et.month !== todayEt.month) {
+      todayEt = et;
+      events  = getEvents(et.year);
+      renderToday();
+      renderUpcoming();
+      renderCalendar();
+    }
+  }, 1000);
+
+  // Best-effort API fetch (ethioall.com)
+  try {
+    const res = await fetch("https://date.ethioall.com/api/date");
+    if (res.ok) {
+      const data = await res.json();
+      // API may return confirmed date — use it to cross-check
+      if (data && data.year && data.month && data.day) {
+        todayEt = { year: data.year, month: data.month, day: data.day };
+        events  = getEvents(todayEt.year);
+        viewMonth = todayEt.month;
+        viewYear  = todayEt.year;
+        renderToday();
+        renderUpcoming();
+        renderCalendar();
+        renderMonthsPanel();
+      }
+    }
+  } catch (_) { /* use computed date — already rendered */ }
+}
+
+init();
+</script>
+</body>
+</html>
